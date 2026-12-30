@@ -35,7 +35,6 @@ def projectors(theta, phi):
     return np.array([np.outer(m1, m1.conj()), np.outer(m2, m2.conj())])
 
 def conditional_entropy(rho, theta, phi, dims = (2, 2),measured = "B"):
-  
     d_a, d_b = dims
     other = "A" if measured == "B" else "B"
     total = 0
@@ -53,3 +52,48 @@ def conditional_entropy(rho, theta, phi, dims = (2, 2),measured = "B"):
             total += p_j * von_neumann_entropy(rho_j)
     return float(total)
 
+def quantum_discord(rho, dims = (2, 2), measured = "B"):
+    
+    rho = np.asarray(rho)
+
+    if measured not in ["A", "B"]:
+        raise ValueError("measured must be 'A' or 'B'")
+    d = dims[0] * dims[1]
+    if rho.shape != (d, d):
+        raise ValueError(f"rho must be a {d}x{d} matrix for dims={dims}")
+    if dims[0 if measured == "A" else 1] != 2:
+        raise ValueError("The measured subsystem must be a qubit (dimension 2)")
+    if not np.allclose(rho, rho.conj().T):
+        raise ValueError("rho must be Hermitian")
+    if not np.isclose(np.trace(rho).real, 1):
+        raise ValueError("rho must have trace 1")
+    if np.linalg.eigvalsh(rho).min() < -1e-9:
+        raise ValueError("rho must be positive semidefinite")
+
+    def objective(params):
+        return conditional_entropy(rho, params[0], params[1], dims=dims, measured=measured)
+
+    grid = [(theta, phi) 
+            for theta in np.linspace(0, np.pi / 2, 19)
+            for phi in np.linspace(0,2*np.pi, 37, endpoint=False)]
+    
+    starts = sorted(grid, key = objective)[:5]
+    best = min(objective(x) for x in starts)
+
+    for start in starts:
+        result = minimize(objective, 
+                          x0=start, 
+                          method="Nelder-Mead", 
+                          options = {"xatol":1e-9,"fatol":1e-12})
+        
+        best = min(best, result.fun)
+
+    unmeasured = "A" if measured == "B" else "B"
+    s_unmeasured = von_neumann_entropy(partial_trace(rho, dims, keep=unmeasured))
+    classical_corr = s_unmeasured - best
+    discord = mutual_information(rho, dims) - classical_corr
+
+    if discord < -1e-8:
+        raise RuntimeError(f"Negative discord ({discord}): check the calculation")
+    
+    return float(max(discord, 0))
