@@ -5,6 +5,9 @@ build-backend = "hatchling.build"
 [project]
 name = "QuantumMetrics"
 version = "0.1.0"
+authors = [
+  { name="Ian Lynam", email="ianlynam14@gmail.com" },
+]
 description = "Metrics for quantum information and computing"
 readme = "README.md"
 license = "MIT"
