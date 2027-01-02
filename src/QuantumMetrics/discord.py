@@ -27,8 +27,7 @@ def mutual_information(rho, dims = (2,2)):
     return von_neumann_entropy(rho_A) + von_neumann_entropy(rho_B) - von_neumann_entropy(rho)
 
 def projectors(theta, phi):
-    """Orthogononal projectors onto the measurement basis
-     $\{\\cos(\\theta)|0\\rangle +e^{i \\phi}\\sin(\\theta)|1\\rangle ,e^{-i \\phi}\\sin(\\theta)|0\\rangle-\\cos(\\theta)|1\\rangle \}$ """
+    """Orthogononal projectors onto the measurement basis defined by angles theta and phi."""
     cos, sin = np.cos(theta), np.sin(theta)
     m1 = np.array([cos, np.exp(1j * phi) * sin])
     m2 = np.array([np.exp(-1j * phi) * sin, -cos])
@@ -56,6 +55,10 @@ def quantum_discord(rho, dims = (2, 2), measured = "B"):
     
     rho = np.asarray(rho)
 
+    if len(dims) != 2:
+        raise ValueError("dims must have exactly two entries")
+    if not np.all(np.isfinite(rho)):
+        raise ValueError("rho must contain only finite values")
     if measured not in ["A", "B"]:
         raise ValueError("measured must be 'A' or 'B'")
     d = dims[0] * dims[1]
